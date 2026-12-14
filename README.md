@@ -1,7 +1,6 @@
 # NovaStore
 
-NovaStore, ürün kataloğunu, müşterileri ve siparişleri yöneten bir SQL Server projesidir. T-SQL raporlarıyla düşük stoklu ürünler, müşteri siparişleri ve satış cirosu incelenebilir. Proje, Software Persona ve TNC Group Veri Tabanı ve SQL Eğitimi kapsamında İclal Aras tarafından hazırlanmıştır.
-
+NovaStore, ürün kataloğunu, müşterileri ve siparişleri yöneten bir SQL Server projesidir. T-SQL raporlarıyla düşük stoklu ürünler, müşteri siparişleri ve satış cirosu incelenebilir. 
 [SQL dosyası](IclalAras_NovaStore_Proje.sql)
 
 ## Veri tabanı şeması
