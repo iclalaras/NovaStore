@@ -1,57 +1,89 @@
-# NovaStore E-Ticaret Veri Yönetim Sistemi
+# NovaStore
 
-Software Persona ve TNC Group SQL eğitimi kapsamında, NovaStore'un ürün, müşteri ve sipariş kayıtlarını SQL Server'da modelleyen ve bu kayıtlardan yönetim raporları üreten sertifika projesi.
+NovaStore, ürün kataloğunu, müşterileri ve siparişleri yöneten bir SQL Server projesidir. T-SQL raporlarıyla düşük stoklu ürünler, müşteri siparişleri ve satış cirosu incelenebilir. Proje, Software Persona ve TNC Group Veri Tabanı ve SQL Eğitimi kapsamında İclal Aras tarafından hazırlanmıştır.
 
-## 1. Veri tabanı şeması
+[SQL dosyası](IclalAras_NovaStore_Proje.sql)
 
-[Proje SQL dosyasının](AdSoyad_NovaStore_Proje.sql) ilk bölümü `NovaStoreDB` veri tabanını ve aşağıdaki beş tabloyu oluşturur.
+## Veri tabanı şeması
 
-| Tablo | Sütunlar | Yönergedeki kurallar |
-| --- | --- | --- |
-| `Categories` | `CategoryID INT`, `CategoryName VARCHAR(50)` | Otomatik artan birincil anahtar, zorunlu kategori adı |
-| `Products` | `ProductID INT`, `ProductName VARCHAR(100)`, `Price DECIMAL(10,2)`, `Stock INT`, `CategoryID INT` | Otomatik artan birincil anahtar, zorunlu ürün adı, varsayılan stok `0`, kategoriye yabancı anahtar |
-| `Customers` | `CustomerID INT`, `FullName VARCHAR(50)`, `City VARCHAR(20)`, `Email VARCHAR(100)` | Otomatik artan birincil anahtar, benzersiz e-posta |
-| `Orders` | `OrderID INT`, `CustomerID INT`, `OrderDate DATETIME`, `TotalAmount DECIMAL(10,2)` | Otomatik artan birincil anahtar, müşteriye yabancı anahtar, varsayılan tarih `GETDATE()` |
-| `OrderDetails` | `DetailID INT`, `OrderID INT`, `ProductID INT`, `Quantity INT` | Otomatik artan birincil anahtar, siparişe ve ürüne yabancı anahtar |
+`NovaStoreDB` beş tablodan oluşur. `Products` ürünleri kategorilere, `Orders` siparişleri müşterilere bağlar. `OrderDetails`, her siparişte yer alan ürünleri ve adetlerini kaydeder.
 
-```mermaid
-erDiagram
-    Categories ||--o{ Products : icerir
-    Customers ||--o{ Orders : verir
-    Orders ||--o{ OrderDetails : icerir
-    Products ||--o{ OrderDetails : yer_alir
-```
+![VS Code şema tasarımcısında NovaStoreDB’nin beş tablosu ve dört yabancı anahtar ilişkisi](docs/ekran-goruntuleri/iliski-semasi.png)
 
-`OrderDetails` bir siparişin birden fazla ürün içermesini ve bir ürünün birden fazla siparişte yer almasını sağlar. `VARCHAR` sütunlarında Türkçe karakterleri saklayabilmek için `Turkish_CI_AS` kullanılır. Yönergede boş bırakılabilirliği belirtilmeyen alanlar da proje kapsamında zorunlu tutulmuştur. SQL dosyası, `NovaStoreDB` henüz oluşturulmamışken ilk kurulum için baştan sona bir kez çalıştırılır.
+## Örnek veriler
 
-## 2. Örnek veriler
+Veri setinde 5 kategori, 12 ürün, 6 müşteri, 10 sipariş ve 21 sipariş detay satırı bulunur.
 
-SQL dosyasının ikinci bölümü `INSERT INTO ... VALUES` ile 5 kategori, 12 ürün, 6 müşteri, 10 farklı tarihli sipariş ve 21 sipariş detay satırı ekler. Ürünler Elektronik, Giyim, Kitap, Kozmetik ve Ev ve Yaşam kategorilerine dağılır. Stok miktarları 20'nin altındaki, tam 20 olan ve üzerindeki kayıtları kapsar. Pamuklu Battaniye için varsayılan stok değeri kullanılır. Selin Koç, ciro raporunda sıfır tutarın gösterilebilmesi için sipariş vermemiş örnek müşteridir.
+<details>
+<summary>Kategori, ürün, müşteri ve sipariş kayıtları</summary>
 
-Sipariş toplamları ilgili ürünlerin fiyatı ile adetlerinin çarpımından hesaplanmıştır. Örneğin ilk siparişte 1 kablosuz kulaklık ve 2 şarj kablosu vardır. Toplam tutar 1.299,90 + (2 × 149,90) = 1.599,70 TL'dir.
+### Kategoriler
 
-## 3. Yönetim raporları
+![Categories tablosundaki beş kategori](docs/ekran-goruntuleri/kategoriler.png)
 
-| Görev | Beklenen sonuç | İstenen SQL yapısı |
-| --- | --- | --- |
-| Düşük stok | Stok miktarı 20'nin altındaki ürünlerin adı ve stoku, stok azalan sırada | `SELECT`, `WHERE`, `ORDER BY` |
-| Müşteri siparişleri | Müşteri adı, şehir, sipariş tarihi ve toplam tutar | `INNER JOIN` |
-| Müşteri ürünleri | Örnek müşterinin aldığı ürünlerin adı, fiyatı ve kategorisi | Beş tablonun zincirleme `JOIN` ile birleştirilmesi |
-| Kategori ürün sayısı | Her kategorideki ürün kaydı sayısı | `LEFT JOIN`, `GROUP BY`, `COUNT()` |
-| Müşteri cirosu | Her müşterinin toplam sipariş tutarı, yüksekten düşüğe | `SUM()`, `GROUP BY`, `ORDER BY` |
-| Sipariş yaşı | Her siparişin üzerinden geçen gün sayısı | `DATEDIFF()`, `GETDATE()` |
+### Ürünler
 
-## 4. Görünüm ve yedekleme
+![Products tablosundaki on iki ürün, fiyatları, stokları ve kategorileri](docs/ekran-goruntuleri/urunler.png)
 
-- `vw_SiparisOzet` görünümü her sipariş satırı için müşteri adı, sipariş tarihi, ürün adı ve adedi gösterir.
-- `BACKUP DATABASE` komutu tam yedeği SQL Server'ın çalıştığı bilgisayardaki `C:\Yedek\NovaStoreDB.bak` dosyasına yazar. Klasör önceden oluşturulmalı ve SQL Server hizmeti klasöre yazabilmelidir.
+### Müşteriler
 
-## 5. Teslim dosyaları
+![Customers tablosundaki altı örnek müşteri](docs/ekran-goruntuleri/musteriler.png)
 
-- `AdSoyad_NovaStore_Proje.sql` tüm adımları içeren tek SQL dosyası. `--` yorumları görevleri belirtecek.
-- `AdSoyad_NovaStore_Proje.docx` kod kutuları, SQL sonuçlarının ekran görüntüleri ve her görselin altında bir açıklama.
-- `AdSoyad_NovaStore_Proje.png` beş tabloyu ve ilişkilerini aynı ekranda gösteren görüntü.
+### Siparişler
 
-Şema, örnek veriler, altı sorgu ve sipariş özeti görünümü 6 Aralık 2026 tarihinde SQL Server üzerinde çalıştırıldı. Tam yedek alma işlemi geçici sunucunun dosya yoluyla `RESTORE VERIFYONLY` kullanılarak doğrulandı. Teslim SQL dosyası Windows için yönergede verilen `C:\Yedek\` yolunu kullanır.
+![Orders tablosundaki farklı tarihli on sipariş](docs/ekran-goruntuleri/siparisler.png)
 
-Teslim dosyaları `teslim` klasöründedir. SQL dosyası, açıklamalı Word belgesi ve ilişki diyagramı `IclalAras_NovaStore_Proje` adını taşır.
+</details>
+
+## Sorgu sonuçları
+
+### Düşük stok
+
+Stoku 20’nin altında olan altı ürün azalan sırada listelenir. El Kremi 19 adetle listenin başında yer alır.
+
+![Düşük stok sorgusunun VS Code sonuç tablosu](docs/ekran-goruntuleri/dusuk-stok.png)
+
+### Müşteri cirosu
+
+Ahmet Yılmaz 2.019,50 TL ile ilk sıradadır. Siparişi olmayan Selin Koç da 0 TL ile listede yer alır.
+
+![Toplam harcamaya göre sıralanan altı müşteri](docs/ekran-goruntuleri/musteri-cirosu.png)
+
+<details>
+<summary>Diğer dört rapor ve sipariş özeti</summary>
+
+### Müşteri siparişleri
+
+On sipariş, müşteri adı, şehir, sipariş tarihi ve toplam tutarla birlikte listelenir.
+
+![Müşteri ve sipariş tablolarını birleştiren sorgunun sonuçları](docs/ekran-goruntuleri/musteri-siparisleri.png)
+
+### Bir müşterinin aldığı ürünler
+
+Ahmet Yılmaz’ın iki siparişindeki dört ürün, fiyatları ve kategorileriyle gösterilir.
+
+![Ahmet Yılmaz’ın aldığı dört ürün](docs/ekran-goruntuleri/ahmet-yilmaz-urunleri.png)
+
+### Kategoriye göre ürün sayısı
+
+Elektronik ve Ev ve Yaşam kategorilerinde üçer, diğer üç kategoride ikişer ürün kaydı vardır.
+
+![Kategoriye göre ürün sayıları](docs/ekran-goruntuleri/kategori-urun-sayisi.png)
+
+### Sipariş yaşı
+
+Sorgu, çalıştırıldığı gün ile her sipariş tarihi arasındaki gün farkını hesaplar.
+
+![On sipariş için geçen gün sayıları](docs/ekran-goruntuleri/siparis-yasi.png)
+
+### Sipariş özeti görünümü
+
+`vw_SiparisOzet` her sipariş satırı için müşteri adını, tarihi, ürün adını ve adedi gösterir.
+
+![vw_SiparisOzet görünümünün VS Code sonuç tablosu](docs/ekran-goruntuleri/siparis-ozeti.png)
+
+</details>
+
+## Çalıştırma
+
+SQL dosyasını SQL Server’a bağlı bir sorgu editöründe aç. Yeni kurulumda bölümleri sırayla çalıştırarak şemayı, örnek verileri ve raporları oluşturabilirsin. Son bölümdeki tam yedekleme komutu, Windows üzerindeki SQL Server için `C:\Yedek\NovaStoreDB.bak` dosyasını hedefler.
